@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de QR Code - QR Code Jacking TCC</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="url"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input[type="text"]::placeholder, input[type="url"]::placeholder, textarea::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .btn-secondary {
+            background: #2196F3;
+        }
+        .btn-secondary:hover {
+            background: #1976D2;
+        }
+        .btn-danger {
+            background: #f44336;
+        }
+        .btn-danger:hover {
+            background: #da190b;
+        }
+        .qr-result {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .qr-image {
+            max-width: 300px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            margin: 20px 0;
+        }
+        .qr-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .status.success {
+            background: rgba(76, 175, 80, 0.3);
+            color: #4CAF50;
+        }
+        .status.error {
+            background: rgba(244, 67, 54, 0.3);
+            color: #f44336;
+        }
+        .status.info {
+            background: rgba(33, 150, 243, 0.3);
+            color: #2196F3;
+        }
+        .hidden {
+            display: none;
+        }
+        .qr-list {
+            margin-top: 30px;
+        }
+        .qr-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .qr-item-info {
+            flex: 1;
+        }
+        .qr-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-btn">← Voltar ao Dashboard</a>
+    
+    <div class="container">
+        <h1>🎯 Gerador de QR Code</h1>
+        
+        <div class="form-group">
+            <label for="serverUrl">URL do Servidor:</label>
+            <input type="url" id="serverUrl" value="{{ server_url }}" placeholder="http://localhost:8080">
+        </div>
+        
+        <div class="form-group">
+            <label for="customUrl">URL Personalizada (opcional):</label>
+            <input type="url" id="customUrl" placeholder="https://exemplo.com">
+        </div>
+        
+        <div class="form-group">
+            <label for="deviceId">ID do Dispositivo (opcional):</label>
+            <input type="text" id="deviceId" placeholder="device_123">
+        </div>
+        
+        <div class="form-group">
+            <label for="filename">Nome do Arquivo (opcional):</label>
+            <input type="text" id="filename" placeholder="qr_code_personalizado">
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="btn" onclick="generateMaliciousQR()">Gerar QR Code Malicioso</button>
+            <button class="btn btn-secondary" onclick="generateCustomQR()">Gerar QR Code Personalizado</button>
+            <button class="btn btn-secondary" onclick="loadQRList()">Listar QR Codes</button>
+        </div>
+        
+        <div class="status hidden" id="status"></div>
+        
+        <div class="qr-result hidden" id="qrResult">
+            <h3>QR Code Gerado:</h3>
+            <img id="qrImage" class="qr-image" alt="QR Code">
+            <div class="qr-info" id="qrInfo"></div>
+            <div>
+                <button class="btn" onclick="downloadQR()">Download</button>
+                <button class="btn btn-secondary" onclick="copyToClipboard()">Copiar URL</button>
+            </div>
+        </div>
+        
+        <div class="qr-list hidden" id="qrList">
+            <h3>QR Codes Gerados:</h3>
+            <div id="qrItems"></div>
+        </div>
+    </div>
+    
+    <script>
+        let currentQRData = null;
+        
+        // Gerar QR code malicioso
+        async function generateMaliciousQR() {
+            const serverUrl = document.getElementById('serverUrl').value;
+            const deviceId = document.getElementById('deviceId').value;
+            
+            if (!serverUrl) {
+                showStatus('Por favor, informe a URL do servidor!', 'error');
+                return;
+            }
+            
+            showStatus('Gerando QR code malicioso...', 'info');
+            
+            try {
+                const response = await fetch('/api/generate-malicious-qr', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        server_url: serverUrl,
+                        device_id: deviceId || null
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    currentQRData = result;
+                    showQRResult(result);
+                    showStatus('QR code malicioso gerado com sucesso!', 'success');
+                } else {
+                    throw new Error(result.message || 'Erro ao gerar QR code');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR code malicioso:', error);
+                showStatus('Erro ao gerar QR code: ' + error.message, 'error');
+            }
+        }
+        
+        // Gerar QR code personalizado
+        async function generateCustomQR() {
+            const customUrl = document.getElementById('customUrl').value;
+            const filename = document.getElementById('filename').value;
+            
+            if (!customUrl) {
+                showStatus('Por favor, informe a URL personalizada!', 'error');
+                return;
+            }
+            
+            showStatus('Gerando QR code personalizado...', 'info');
+            
+            try {
+                const response = await fetch('/api/generate-qr', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url: customUrl,
+                        filename: filename || null
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    currentQRData = result;
+                    showQRResult(result);
+                    showStatus('QR code personalizado gerado com sucesso!', 'success');
+                } else {
+                    throw new Error(result.message || 'Erro ao gerar QR code');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR code personalizado:', error);
+                showStatus('Erro ao gerar QR code: ' + error.message, 'error');
+            }
+        }
+        
+        // Mostrar resultado do QR code
+        function showQRResult(result) {
+            const qrResult = document.getElementById('qrResult');
+            const qrImage = document.getElementById('qrImage');
+            const qrInfo = document.getElementById('qrInfo');
+            
+            qrImage.src = 'data:image/png;base64,' + result.qr_code_base64;
+            
+            qrInfo.innerHTML = `
+                <div><strong>Arquivo:</strong> ${result.file_path}</div>
+                <div><strong>URL:</strong> ${result.url || result.target_url}</div>
+                <div><strong>Gerado em:</strong> ${new Date().toLocaleString()}</div>
+            `;
+            
+            qrResult.classList.remove('hidden');
+        }
+        
+        // Download do QR code
+        function downloadQR() {
+            if (!currentQRData) {
+                showStatus('Nenhum QR code para download!', 'error');
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.href = 'data:image/png;base64,' + currentQRData.qr_code_base64;
+            link.download = currentQRData.file_path.split('/').pop();
+            link.click();
+            
+            showStatus('Download iniciado!', 'success');
+        }
+        
+        // Copiar URL para clipboard
+        async function copyToClipboard() {
+            if (!currentQRData) {
+                showStatus('Nenhuma URL para copiar!', 'error');
+                return;
+            }
+            
+            const url = currentQRData.url || currentQRData.target_url;
+            
+            try {
+                await navigator.clipboard.writeText(url);
+                showStatus('URL copiada para a área de transferência!', 'success');
+            } catch (error) {
+                console.error('Erro ao copiar URL:', error);
+                showStatus('Erro ao copiar URL: ' + error.message, 'error');
+            }
+        }
+        
+        // Carregar lista de QR codes
+        async function loadQRList() {
+            showStatus('Carregando lista de QR codes...', 'info');
+            
+            try {
+                const response = await fetch('/api/qr-codes');
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showQRList(result.qr_codes);
+                    showStatus('Lista carregada com sucesso!', 'success');
+                } else {
+                    throw new Error(result.message || 'Erro ao carregar lista');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao carregar lista:', error);
+                showStatus('Erro ao carregar lista: ' + error.message, 'error');
+            }
+        }
+        
+        // Mostrar lista de QR codes
+        function showQRList(qrCodes) {
+            const qrList = document.getElementById('qrList');
+            const qrItems = document.getElementById('qrItems');
+            
+            if (qrCodes.length === 0) {
+                qrItems.innerHTML = '<p>Nenhum QR code encontrado.</p>';
+            } else {
+                qrItems.innerHTML = qrCodes.map(qr => `
+                    <div class="qr-item">
+                        <div class="qr-item-info">
+                            <div><strong>Arquivo:</strong> ${qr.filename}</div>
+                            <div><strong>Tamanho:</strong> ${(qr.size / 1024).toFixed(2)} KB</div>
+                            <div><strong>Criado:</strong> ${new Date(qr.created * 1000).toLocaleString()}</div>
+                        </div>
+                        <div class="qr-item-actions">
+                            <button class="btn btn-secondary" onclick="viewQR('${qr.filename}')">Ver</button>
+                            <button class="btn btn-danger" onclick="deleteQR('${qr.filename}')">Excluir</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            qrList.classList.remove('hidden');
+        }
+        
+        // Ver QR code
+        function viewQR(filename) {
+            window.open(`/qr-codes/${filename}`, '_blank');
+        }
+        
+        // Excluir QR code
+        async function deleteQR(filename) {
+            if (!confirm(`Tem certeza que deseja excluir o QR code ${filename}?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/qr-codes/${filename}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showStatus('QR code excluído com sucesso!', 'success');
+                    loadQRList(); // Recarregar lista
+                } else {
+                    throw new Error(result.message || 'Erro ao excluir QR code');
+                }
+                
+            } catch (error) {
+                console.error('Erro ao excluir QR code:', error);
+                showStatus('Erro ao excluir QR code: ' + error.message, 'error');
+            }
+        }
+        
+        // Mostrar status
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.classList.remove('hidden');
+        }
+        
+        // Esconder status
+        function hideStatus() {
+            document.getElementById('status').classList.add('hidden');
+        }
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Gerador de QR code carregado');
+            
+            // Gerar QR code malicioso automaticamente
+            setTimeout(() => {
+                generateMaliciousQR();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

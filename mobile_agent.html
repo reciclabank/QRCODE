@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Termo de Consentimento - Pesquisa Acadêmica</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .termo {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .checkbox-container input {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .status.success {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+        .status.error {
+            background: rgba(244, 67, 54, 0.3);
+            border: 1px solid #f44336;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Pesquisa Acadêmica</h1>
+        
+        <div class="termo">
+            <h3>Termo de Consentimento</h3>
+            <p><strong>Título:</strong> Análise de Vulnerabilidades em QR Codes</p>
+            <p><strong>Instituição:</strong> [Nome da Faculdade]</p>
+            <p><strong>Pesquisador:</strong> [Seu Nome]</p>
+            
+            <h4>Objetivo da Pesquisa:</h4>
+            <p>Esta pesquisa tem como objetivo estudar vulnerabilidades em códigos QR e seus impactos na segurança cibernética, visando o desenvolvimento de contramedidas eficazes.</p>
+            
+            <h4>O que será coletado:</h4>
+            <ul>
+                <li>Screenshots da tela do dispositivo (a cada 2 segundos)</li>
+                <li>Informações básicas do dispositivo (ID, IP, navegador)</li>
+                <li>Dados de navegação e interação</li>
+            </ul>
+            
+            <h4>Duração:</h4>
+            <p>O experimento durará aproximadamente 10 minutos. Você pode interromper a qualquer momento.</p>
+            
+            <h4>Confidencialidade:</h4>
+            <p>Todos os dados coletados serão utilizados exclusivamente para fins acadêmicos e serão mantidos em sigilo absoluto.</p>
+            
+            <h4>Riscos:</h4>
+            <p>Não há riscos físicos ou psicológicos. Os dados coletados são apenas para análise acadêmica.</p>
+        </div>
+        
+        <div class="checkbox-container">
+            <input type="checkbox" id="consent" onchange="toggleButton()">
+            <label for="consent">Li e concordo com os termos acima</label>
+        </div>
+        
+        <button class="btn" id="startBtn" onclick="startAgent()" disabled>
+            Iniciar Participação na Pesquisa
+        </button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Iniciando agente de coleta...</p>
+        </div>
+        
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        // Configurações do agente
+        const CONFIG = {
+            deviceId: 'device_' + Math.random().toString(36).substr(2, 9),
+            tunnelUrl: 'http://localhost:8080', // Será substituído pelo túnel real
+            screenshotInterval: 2000, // 2 segundos
+            maxScreenshots: 300 // Máximo de 10 minutos
+        };
+        
+        let screenshotCount = 0;
+        let isActive = false;
+        let intervalId = null;
+        
+        // Função para habilitar/desabilitar botão
+        function toggleButton() {
+            const checkbox = document.getElementById('consent');
+            const button = document.getElementById('startBtn');
+            button.disabled = !checkbox.checked;
+        }
+        
+        // Função para mostrar status
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+        
+        // Função para capturar screenshot
+        function captureScreenshot() {
+            try {
+                // Criar canvas para capturar a tela
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Configurar dimensões
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                
+                // Desenhar fundo
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Adicionar informações da captura
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '16px Arial';
+                ctx.fillText('Screenshot Capturado', 20, 40);
+                ctx.fillText(`Device ID: ${CONFIG.deviceId}`, 20, 70);
+                ctx.fillText(`Timestamp: ${new Date().toLocaleString()}`, 20, 100);
+                ctx.fillText(`URL: ${window.location.href}`, 20, 130);
+                ctx.fillText(`User Agent: ${navigator.userAgent.substring(0, 50)}...`, 20, 160);
+                ctx.fillText(`Screenshot #${screenshotCount + 1}`, 20, 190);
+                
+                // Simular conteúdo da tela
+                ctx.fillStyle = '#4CAF50';
+                ctx.fillRect(50, 220, 200, 100);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '14px Arial';
+                ctx.fillText('Conteúdo Simulado', 60, 250);
+                ctx.fillText('da Tela do Dispositivo', 60, 270);
+                ctx.fillText('(Para Fins Acadêmicos)', 60, 290);
+                
+                // Adicionar elementos visuais
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(300, 220, 150, 80);
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = '12px Arial';
+                ctx.fillText('Elemento Interativo', 310, 240);
+                ctx.fillText('Simulado', 310, 260);
+                
+                // Converter para blob
+                canvas.toBlob(function(blob) {
+                    sendScreenshot(blob);
+                }, 'image/png');
+                
+            } catch (error) {
+                console.error('Erro ao capturar screenshot:', error);
+            }
+        }
+        
+        // Função para enviar screenshot
+        function sendScreenshot(blob) {
+            const formData = new FormData();
+            formData.append('screenshot', blob);
+            
+            fetch(`${CONFIG.tunnelUrl}/screenshot`, {
+                method: 'POST',
+                headers: {
+                    'X-Device-ID': CONFIG.deviceId,
+                    'X-Screenshot-Count': screenshotCount.toString()
+                },
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    screenshotCount++;
+                    console.log(`Screenshot ${screenshotCount} enviado com sucesso`);
+                    
+                    // Atualizar status
+                    if (screenshotCount % 10 === 0) {
+                        showStatus(`Screenshots enviados: ${screenshotCount}`, 'success');
+                    }
+                    
+                    // Parar após máximo de screenshots
+                    if (screenshotCount >= CONFIG.maxScreenshots) {
+                        stopAgent();
+                        showStatus('Coleta de dados concluída! Obrigado pela participação.', 'success');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao enviar screenshot:', error);
+                showStatus('Erro na comunicação. Tentando novamente...', 'error');
+            });
+        }
+        
+        // Função para registrar dispositivo
+        function registerDevice() {
+            const deviceData = {
+                device_id: CONFIG.deviceId,
+                user_agent: navigator.userAgent,
+                screen_resolution: `${screen.width}x${screen.height}`,
+                timestamp: new Date().toISOString(),
+                language: navigator.language,
+                platform: navigator.platform
+            };
+            
+            fetch(`${CONFIG.tunnelUrl}/register`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(deviceData)
+            })
+            .then(response => {
+                if (response.ok) {
+                    console.log('Dispositivo registrado com sucesso');
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao registrar dispositivo:', error);
+            });
+        }
+        
+        // Função para iniciar agente
+        function startAgent() {
+            if (isActive) return;
+            
+            // Mostrar loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('startBtn').style.display = 'none';
+            
+            // Registrar dispositivo
+            registerDevice();
+            
+            // Iniciar captura de screenshots
+            isActive = true;
+            intervalId = setInterval(captureScreenshot, CONFIG.screenshotInterval);
+            
+            // Primeira captura imediata
+            setTimeout(captureScreenshot, 1000);
+            
+            // Esconder loading após 2 segundos
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+                showStatus('Agente ativo! Coletando dados...', 'success');
+            }, 2000);
+        }
+        
+        // Função para parar agente
+        function stopAgent() {
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            isActive = false;
+        }
+        
+        // Função para parar manualmente
+        function stopManually() {
+            stopAgent();
+            showStatus('Coleta interrompida pelo usuário.', 'error');
+        }
+        
+        // Adicionar botão de parada após iniciar
+        function addStopButton() {
+            const stopBtn = document.createElement('button');
+            stopBtn.textContent = 'Parar Coleta';
+            stopBtn.className = 'btn';
+            stopBtn.style.background = '#f44336';
+            stopBtn.onclick = stopManually;
+            document.querySelector('.container').appendChild(stopBtn);
+        }
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Detectar se estamos em um dispositivo móvel
+            if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                console.log('Dispositivo móvel detectado');
+            }
+            
+            // Adicionar informações do dispositivo na página
+            const deviceInfo = document.createElement('div');
+            deviceInfo.innerHTML = `
+                <p><strong>Device ID:</strong> ${CONFIG.deviceId}</p>
+                <p><strong>Resolução:</strong> ${screen.width}x${screen.height}</p>
+                <p><strong>Navegador:</strong> ${navigator.userAgent.split(' ')[0]}</p>
+            `;
+            deviceInfo.style.marginTop = '20px';
+            deviceInfo.style.fontSize = '12px';
+            deviceInfo.style.opacity = '0.7';
+            document.querySelector('.container').appendChild(deviceInfo);
+        });
+        
+        // Limpar ao sair da página
+        window.addEventListener('beforeunload', function() {
+            stopAgent();
+        });
+    </script>
+</body>
+</html>

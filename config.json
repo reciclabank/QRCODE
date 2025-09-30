@@ -1,0 +1,10 @@
+{
+  "QRSize": 300,
+  "TunnelType": "ngrok",
+  "Port": 8080,
+  "ScreenshotInterval": 2,
+  "DatabasePath": ".\\screenshots.db",
+  "MaxScreenshots": 300,
+  "ScreenshotFolder": ".\\screenshots",
+  "LogFile": ".\\logs\\attack.log"
+}

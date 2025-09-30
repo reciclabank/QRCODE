@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - QR Code Jacking TCC</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        .section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #4CAF50;
+            border-bottom: 2px solid rgba(76, 175, 80, 0.3);
+            padding-bottom: 10px;
+        }
+        .device-list {
+            display: grid;
+            gap: 15px;
+        }
+        .device-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .device-id {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        .device-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+        }
+        .status-active {
+            background: rgba(76, 175, 80, 0.3);
+            color: #4CAF50;
+        }
+        .status-inactive {
+            background: rgba(244, 67, 54, 0.3);
+            color: #f44336;
+        }
+        .device-info {
+            font-size: 0.9em;
+            opacity: 0.8;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 5px;
+        }
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .screenshot-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .screenshot-preview {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .screenshot-info {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .btn-danger {
+            background: #f44336;
+        }
+        .btn-danger:hover {
+            background: #da190b;
+        }
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+        }
+        .refresh-btn:hover {
+            background: #1976D2;
+            transform: scale(1.1);
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            opacity: 0.6;
+        }
+        .error {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Dashboard QR Code Jacking TCC</h1>
+            <p>Sistema de Ataque Ético - Monitoramento em Tempo Real</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalDevices">{{ devices|length }}</div>
+                <div class="stat-label">Dispositivos Conectados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeDevices">{{ connected_count }}</div>
+                <div class="stat-label">Dispositivos Ativos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalScreenshots">{{ screenshots|length }}</div>
+                <div class="stat-label">Screenshots Capturados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeSessions">{{ active_sessions }}</div>
+                <div class="stat-label">Sessões Ativas</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📱 Dispositivos Conectados</h2>
+            <div class="device-list" id="deviceList">
+                {% for device in devices %}
+                <div class="device-card">
+                    <div class="device-header">
+                        <span class="device-id">{{ device.device_id }}</span>
+                        <span class="device-status {{ 'status-active' if device.is_active else 'status-inactive' }}">
+                            {{ 'Ativo' if device.is_active else 'Inativo' }}
+                        </span>
+                    </div>
+                    <div class="device-info">
+                        <div><strong>IP:</strong> {{ device.ip_address }}</div>
+                        <div><strong>Tipo:</strong> {{ device.device_type or 'N/A' }}</div>
+                        <div><strong>OS:</strong> {{ device.os_version or 'N/A' }}</div>
+                        <div><strong>Navegador:</strong> {{ device.browser_version or 'N/A' }}</div>
+                        <div><strong>Resolução:</strong> {{ device.screen_resolution or 'N/A' }}</div>
+                        <div><strong>Consentimento:</strong> {{ 'Sim' if device.consent_given else 'Não' }}</div>
+                        <div><strong>Primeiro Acesso:</strong> {{ device.first_seen.strftime('%d/%m/%Y %H:%M') if device.first_seen else 'N/A' }}</div>
+                        <div><strong>Último Acesso:</strong> {{ device.last_seen.strftime('%d/%m/%Y %H:%M') if device.last_seen else 'N/A' }}</div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button class="btn" onclick="viewDeviceScreenshots('{{ device.device_id }}')">
+                            Ver Screenshots
+                        </button>
+                        <button class="btn btn-danger" onclick="disconnectDevice('{{ device.device_id }}')">
+                            Desconectar
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not devices %}
+                <div class="loading">
+                    <p>Nenhum dispositivo conectado ainda.</p>
+                    <p>Escaneie o QR Code para conectar dispositivos.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📸 Screenshots Recentes</h2>
+            <div class="screenshot-grid" id="screenshotGrid">
+                {% for screenshot in screenshots %}
+                <div class="screenshot-card">
+                    <img src="/api/screenshot/{{ screenshot.id }}" 
+                         alt="Screenshot" 
+                         class="screenshot-preview"
+                         onerror="this.style.display='none'">
+                    <div class="screenshot-info">
+                        <div><strong>Dispositivo:</strong> {{ screenshot.device.device_id }}</div>
+                        <div><strong>Capturado:</strong> {{ screenshot.captured_at.strftime('%d/%m/%Y %H:%M:%S') if screenshot.captured_at else 'N/A' }}</div>
+                        <div><strong>Resolução:</strong> {{ screenshot.width }}x{{ screenshot.height }}</div>
+                        <div><strong>Tamanho:</strong> {{ (screenshot.file_size / 1024)|round(2) if screenshot.file_size else 'N/A' }} KB</div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not screenshots %}
+                <div class="loading">
+                    <p>Nenhum screenshot capturado ainda.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🔧 Controles do Sistema</h2>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn" onclick="generateQRCode()">Gerar QR Code</button>
+                <button class="btn" onclick="startTunnel()">Iniciar Túnel</button>
+                <button class="btn" onclick="stopTunnel()">Parar Túnel</button>
+                <button class="btn" onclick="exportData()">Exportar Dados</button>
+                <button class="btn btn-danger" onclick="clearAllData()">Limpar Dados</button>
+            </div>
+        </div>
+    </div>
+    
+    <button class="refresh-btn" onclick="refreshDashboard()" title="Atualizar Dashboard">
+        🔄
+    </button>
+    
+    <script>
+        // Atualizar dashboard automaticamente
+        setInterval(refreshDashboard, 5000); // A cada 5 segundos
+        
+        // Função para atualizar dashboard
+        function refreshDashboard() {
+            location.reload();
+        }
+        
+        // Função para ver screenshots de um dispositivo
+        function viewDeviceScreenshots(deviceId) {
+            window.open(`/api/screenshots/${deviceId}`, '_blank');
+        }
+        
+        // Função para desconectar dispositivo
+        async function disconnectDevice(deviceId) {
+            if (confirm(`Tem certeza que deseja desconectar o dispositivo ${deviceId}?`)) {
+                try {
+                    const response = await fetch(`/api/disconnect-device/${deviceId}`, {
+                        method: 'POST'
+                    });
+                    
+                    if (response.ok) {
+                        alert('Dispositivo desconectado com sucesso!');
+                        refreshDashboard();
+                    } else {
+                        throw new Error('Erro ao desconectar dispositivo');
+                    }
+                } catch (error) {
+                    alert('Erro ao desconectar dispositivo: ' + error.message);
+                }
+            }
+        }
+        
+        // Função para gerar QR Code
+        function generateQRCode() {
+            window.open('/qr-generator', '_blank');
+        }
+        
+        // Função para iniciar túnel
+        async function startTunnel() {
+            try {
+                const response = await fetch('/api/start-tunnel', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    alert('Túnel iniciado com sucesso!');
+                } else {
+                    throw new Error('Erro ao iniciar túnel');
+                }
+            } catch (error) {
+                alert('Erro ao iniciar túnel: ' + error.message);
+            }
+        }
+        
+        // Função para parar túnel
+        async function stopTunnel() {
+            try {
+                const response = await fetch('/api/stop-tunnel', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    alert('Túnel parado com sucesso!');
+                } else {
+                    throw new Error('Erro ao parar túnel');
+                }
+            } catch (error) {
+                alert('Erro ao parar túnel: ' + error.message);
+            }
+        }
+        
+        // Função para exportar dados
+        function exportData() {
+            window.open('/api/export-data', '_blank');
+        }
+        
+        // Função para limpar todos os dados
+        async function clearAllData() {
+            if (confirm('Tem certeza que deseja limpar TODOS os dados? Esta ação não pode ser desfeita!')) {
+                try {
+                    const response = await fetch('/api/clear-data', {
+                        method: 'POST'
+                    });
+                    
+                    if (response.ok) {
+                        alert('Dados limpos com sucesso!');
+                        refreshDashboard();
+                    } else {
+                        throw new Error('Erro ao limpar dados');
+                    }
+                } catch (error) {
+                    alert('Erro ao limpar dados: ' + error.message);
+                }
+            }
+        }
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard carregado');
+            
+            // Verificar se há dispositivos conectados
+            const deviceCount = document.getElementById('totalDevices').textContent;
+            if (deviceCount === '0') {
+                console.log('Nenhum dispositivo conectado');
+            }
+        });
+    </script>
+</body>
+</html>
