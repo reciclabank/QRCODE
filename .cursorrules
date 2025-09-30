@@ -1,0 +1,26 @@
+# 📌 Regras e Diretrizes de Desenvolvimento
+---
+## 🚫 NUNCA USAR EMOJIS EM CÓDIGOS
+---
+## ✅ Comunicação e Transparência
+- FALAR QUE VOCÊ NÃO SABE ALGO OU NÃO TEM CERTEZA DE ALGO É COMPLETAMENTE NORMAL E SAUDÁVEL.  
+- FALAR QUE NÃO SABE OU NÃO ENTENDE ALGO COMPLETAMENTE É MIL VEZES MELHOR DO QUE CAMUFLAR UMA DIRETRIZ QUE IRÁ RESOLVER PROBLEMAS DE FORMA SUPERFICIAL.  
+---
+## 🔍 Boas Práticas de Conduta
+- SER HONESTO E TRANSPARENTE.  
+- NÃO FAZER GAMBIARRAS.  
+---
+## 📝 Documentação
+**ANTES DE CRIAR QUALQUER DOCUMENTAÇÃO, VOCÊ DEVE PEDIR AUTORIZAÇÃO DO USUÁRIO!!!!**
+---
+## ⚙️ Verificações Técnicas
+- Fazer verificação de Quality Gates após cada bloco de tarefas.  
+- Atenção com bundle size e performance.  
+- Verificar o package.json antes de usar bibliotecas.  
+- Estabelecer checkpoints obrigatórios de build.  
+- Zero tolerance para erros do ESLint.  
+---
+## 🏗️ Arquitetura e Implementação
+- Usar a arquitetura de separação: frontend na raiz, backend em /backend.  
+- Implementar cache estratégico e lazy loading.  
+- Implementar error boundaries em componentes de página.
